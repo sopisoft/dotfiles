@@ -1,3 +1,0 @@
-[tools]
-node = "lts"
-rust = { version = "stable", components = ["clippy", "rust-analyzer", "rustfmt", "rust-src"] }

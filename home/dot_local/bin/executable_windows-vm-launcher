@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+mapfile -d '' isos < <(find "$HOME/Downloads" -maxdepth 1 -type f -iname '*.iso' -print0)
+if ((${#isos[@]} == 0)); then
+    notify-send 'Windows VM' "$HOME/Downloads に ISO ファイルがありません"
+    exit 1
+fi
+
+if ! iso=$(env -u LD_LIBRARY_PATH zenity --list \
+    --title='Windows VM: Windows ISO を選択' \
+    --column='Windows ISO' \
+    "${isos[@]}"); then
+    exit 0
+fi
+
+exec "$HOME/.local/bin/windows-vm" "$iso"

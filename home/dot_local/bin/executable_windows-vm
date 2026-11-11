@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    printf 'Usage: %s Windows.iso [vm-directory]\n' "$0"
+}
+
+if [[ ${1:-} == -h || ${1:-} == --help ]]; then
+    usage
+    exit 0
+fi
+
+iso=${1:-}
+vm_dir=${2:-"$HOME/.local/share/windows-vm"}
+
+if [[ -z $iso || ! -r $iso ]]; then
+    echo 'pass a readable Windows ISO as the first argument' >&2
+    exit 1
+fi
+
+for program in qemu-system-x86_64 qemu-img swtpm; do
+    command -v "$program" >/dev/null || { echo "missing required program: $program" >&2; exit 1; }
+done
+
+find_firmware() {
+    local kind=$1 candidate
+    shift
+    for candidate in "$@"; do
+        if [[ -r $candidate ]]; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+    done
+    echo "missing OVMF $kind firmware; install ovmf or edk2-ovmf" >&2
+    return 1
+}
+
+code=$(find_firmware code \
+    /usr/share/OVMF/OVMF_CODE_4M.ms.fd \
+    /usr/share/OVMF/OVMF_CODE_4M.secboot.fd \
+    /usr/share/edk2/x64/OVMF_CODE.secboot.4m.fd \
+    /usr/share/edk2/x64/OVMF_CODE.4m.fd)
+vars_template=$(find_firmware variables \
+    /usr/share/OVMF/OVMF_VARS_4M.ms.fd \
+    /usr/share/OVMF/OVMF_VARS_4M.fd \
+    /usr/share/edk2/x64/OVMF_VARS.4m.fd)
+
+mkdir -p "$vm_dir/tpm"
+chmod 700 "$vm_dir" "$vm_dir/tpm"
+disk="$vm_dir/windows.qcow2"
+vars="$vm_dir/OVMF_VARS.fd"
+tpm_socket="$vm_dir/swtpm.sock"
+tpm_pid="$vm_dir/swtpm.pid"
+
+if [[ ! -e $disk ]]; then
+    qemu-img create -f qcow2 "$disk" 80G
+fi
+if [[ ! -e $vars ]]; then
+    install -m 600 "$vars_template" "$vars"
+fi
+
+qemu_args=(
+    -name windows-vm
+    -machine q35,smm=on,accel=kvm
+    -cpu host -smp 4 -m 8192
+    -drive "if=pflash,format=raw,readonly=on,file=$code"
+    -drive "if=pflash,format=raw,file=$vars"
+    -drive "if=none,id=windows-disk,file=$disk,format=qcow2,cache=writeback"
+    -device ide-hd,drive=windows-disk,bus=ide.0,bootindex=2
+    -device virtio-vga,xres=1920,yres=1080
+    -device e1000
+    -display gtk,gl=off -usb -device usb-tablet
+    -chardev "socket,id=chrtpm,path=$tpm_socket"
+    -tpmdev emulator,id=tpm0,chardev=chrtpm
+    -device tpm-tis,tpmdev=tpm0
+    -monitor none
+)
+
+msdm_table=/sys/firmware/acpi/tables/MSDM
+msdm_copy=$HOME/.cache/dotfiles-kvm/msdm.bin
+if [[ -e $msdm_table && -r $msdm_copy ]]; then
+    qemu_args+=(-acpitable "file=$msdm_copy")
+fi
+qemu_args+=(
+    -drive "if=none,id=windows-iso,file=$iso,media=cdrom,readonly=on"
+    -device ide-cd,drive=windows-iso,bus=ide.2,bootindex=1
+    -boot menu=on
+)
+
+cleanup() {
+    if [[ -r $tpm_pid ]]; then
+        kill "$(<"$tpm_pid")" 2>/dev/null || true
+        rm -f "$tpm_pid" "$tpm_socket"
+    fi
+}
+trap cleanup EXIT INT TERM
+
+if [[ -e $tpm_socket || -e $tpm_pid ]]; then
+    echo "TPM socket or pid file already exists in $vm_dir; stop the old VM first" >&2
+    exit 1
+fi
+
+env -u LD_LIBRARY_PATH swtpm socket \
+    --tpmstate "dir=$vm_dir/tpm" \
+    --ctrl "type=unixio,path=$tpm_socket" \
+    --daemon --pid "file=$tpm_pid"
+
+for _ in {1..50}; do
+    [[ -S $tpm_socket ]] && break
+    sleep 0.1
+done
+[[ -S $tpm_socket ]] || { echo 'swtpm did not create its socket' >&2; exit 1; }
+
+qemu_log="$vm_dir/qemu.log"
+if ! env -u LD_LIBRARY_PATH qemu-system-x86_64 "${qemu_args[@]}" >"$qemu_log" 2>&1; then
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send --urgency=critical 'Windows VM failed to start' "See $qemu_log"
+    fi
+    cat "$qemu_log" >&2
+    exit 1
+fi

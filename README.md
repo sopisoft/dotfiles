@@ -1,123 +1,75 @@
 # dotfiles
 
-Linux 向けの設定ファイルと、設定を symlink 配置する Rust 製 `dotfiles`
-CLI です。パッケージ管理は用途ごとに分離しています。
+my dotfiles
 
-| 責務 | 管理先 |
+## 管理方針
+
+| 対象 | 管理方法 |
 | --- | --- |
-| 一般的な CLI、エディタ、ターミナル、ビルドツール、ユーザー空間アプリ | Homebrew (`brew/Brewfile`) |
-| Node.js、Rust と clippy/rustfmt/rust-analyzer | mise (`mise.toml`) |
-| Python、Conda、C/C++、ROS などのプロジェクト依存 | 各プロジェクトの `pixi.toml` |
-| 上記3つで安全・簡潔に管理できない個別パッケージ | Nix（例外的な fallback） |
-| kernel、driver、systemd、udev、PAM、desktop、audio、IME | OS 標準パッケージマネージャー |
-| 設定ファイルの配置、symlink、udev rule | `dotfiles` CLI |
+| ホームディレクトリの設定ファイル | chezmoi (`home/`) |
+| OS のパッケージ | Arch Linux は pacman、それ以外は pacapt |
+| プロジェクトごとの Python／Conda 環境 | pixi |
+| Zsh プラグイン | Zinit |
+
+Arch Linux では [Hyprland](https://hypr.land/) と必要なアプリを pacman から導入します。日本語入力には Fcitx5 と Karukan を使い、`karukan-git` と `ttf-udev-gothic` は AUR から makepkg で導入します。Debian 系では pacapt が apt を呼び出し、UDEV Gothic は chezmoi が公式リリースから取得します。OS ごとのパッケージ名は `packages/<ID>/packages.txt` に置き、個別一覧がない Debian 系ディストリビューションでは Debian の一覧を使います。
+
+## 初回セットアップ
+
+Linux では以下を実行します。スクリプトが OS のパッケージマネージャーでツールを導入し、必要なら pixi と chezmoi を公式インストーラーから導入して、chezmoi の設定を適用します。Arch Linux では pacman、それ以外では pacapt を使います。実行には zsh が必要です。
+Zinit が未導入の場合はユーザー領域に取得し、Zsh の初回起動時にプラグインを読み込みます。
+
+```zsh
+zsh scripts/bootstrap.zsh
+```
+
+## KVM/QEMU での確認
+
+Arch Linux と Debian の cloud image を使い、bootstrap と設定配置を確認できます。Arch VM は GTK ウィンドウで起動して Hyprland/Waybar を表示し、Waybar の起動確認後に画面を保存します。Debian は headless で bootstrap を確認します。QEMU、KVM、GTK 表示、`cloud-localds`、`socat` が使える Linux ホストで実行します。
+
+```zsh
+zsh scripts/bootstrap.zsh
+bash tests/qemu.sh
+```
+
+QEMU、KVM、cloud image 用ツールは OS 別パッケージ一覧に含めています。Arch は画面を開いて Waybar の起動を確認し、Debian は headless で設定配置を確認します。VM の仮想ディスクは一時領域に作り、テスト終了時に削除します。cloud image と画面キャプチャだけを `~/.cache/dotfiles-kvm/` に保存します。初回はパッケージ導入と Karukan のビルドに時間がかかります。`--clean` は cloud image を再取得するときに使います。必要なら `QEMU_MEMORY` と `QEMU_CPUS` で VM のメモリと CPU 数を変更できます。
+
+設定を手動で適用する場合は、chezmoi のソースとしてこのリポジトリを指定します。
+
+```bash
+chezmoi --source "$PWD" apply
+```
+
+`.chezmoiroot` が `home/` を chezmoi のソース状態として選び、リポジトリ内のスクリプトやドキュメントをホームへ配置しません。
+
+Windows VM は QEMU/KVM、OVMF、swtpm を使って起動します。ISO を引数に指定してください。仮想ディスクと TPM 状態は `~/.local/share/windows-vm/` に作成し、画面は 1920 × 1080 で起動します。ホストに MSDM テーブルがあり、そのコピーが `~/.cache/dotfiles-kvm/msdm.bin` にある場合は VM に渡します。
+
+```bash
+bash scripts/windows-vm.sh /path/to/Windows.iso
+```
 
 ## 構成
 
 ```text
-brew/Brewfile       Homebrew の汎用 CLI と基盤 CLI
-config/             Alacritty、direnv、Neovim、Zellij、Starship など
-mise.toml           このリポジトリで使う runtime/toolchain
-scripts/            Linux bootstrap
-src/                dotfiles CLI
-udev/               OS にインストールする udev rule
-zsh/                zsh の設定
+home/                   chezmoi 管理対象
+  dot_agents/skills/    Codex 用スキル（~/.agents/skills/）
+  dot_config/alacritty/ Alacritty 設定
+  dot_config/udev/      udev rule
+  run_after_udev-rules.sh システム側 rule の同期
+packages/               OS／パッケージマネージャー別の package list
+  arch/packages.txt     Arch Linux の CLI、Hyprland／Wayland パッケージ
+  debian/packages.txt   Debian 系の CLI パッケージ
+scripts/bootstrap.zsh   Linux bootstrap
+tests/                  KVM/QEMU での確認
 ```
 
-管理優先順位は Homebrew、mise、pixi、Nix、OS 標準パッケージマネージャーです。
-Homebrew は汎用 user-space、mise は切り替えたい runtime/tool、pixi は project
-environment を担当します。Nix は上記で安全・簡潔に管理できないものだけに限定し、
-OS 標準パッケージマネージャーは OS 統合に必要なものだけに限定します。
+Hyprland は `~/.config/hypr/hyprland.lua` で設定します。起動時に Waybar、Mako、壁紙、NetworkManager と Bluetooth のトレイアプレット、hypridle を起動します。hypridle は5分で画面をロックし、10分で画面を消灯します。Waybar にネットワーク、音量、明るさ、バッテリーをまとめています。ネットワーク項目をクリックすると接続設定、音量項目をクリックすると音声設定が開き、音量項目の中クリックでミュート、スクロールで音量を調整します。明るさは項目のスクロールかキーボードの Fn キーで調整できます。画面配置は Super+Shift+D から開けます。アプリ一覧から GTK 外観設定を起動できます。NetworkManager は `systemd-networkd` が動作中なら自動起動しません。ネットワークを二重管理しないためです。その場合は既存の接続方式を確認してから、必要に応じて `sudo systemctl enable --now NetworkManager.service` を実行してください。Thunderbolt 機器の認証には `boltctl` を使えます。Bolt は対応機器の接続時に起動します。
 
-systemd service、kernel、driver、udev rule、PipeWire や fcitx5 の system integration
-は NixOS 化せず、各ディストリビューションの OS 標準の仕組みに任せます。
+端末は Kitty、アプリ一覧は Rofi、ファイラーは Thunar、PDF・EPUB ビューアーは Zathura です。Thunar は GVfs でゴミ箱を使え、Tumbler がサムネイルを表示し、Xarchiver と Thunar のアーカイブプラグインで圧縮・展開できます。Super+Q で端末、Super+R でアプリ一覧、Super+C または Alt+F4 でアクティブなウィンドウを閉じます。Arch には Firefox と Code、Debian 系には Firefox ESR と Visual Studio Code を導入します。Code にはホストのフォントや文字サイズ、Firefox にはブックマークバーやダウンロード確認などの設定を反映します。Kitty は UDEV Gothic を使い、Debian 系では chezmoi が Nerd Fonts 合成前のフォントを配置します。
 
-pixi のリポジトリ全体用 environment は現在ありません。プロジェクト固有の
-Python、Conda、ネイティブ依存が必要になったプロジェクトに `pixi.toml` を
-置き、そこで `pixi install` を実行します。`.pixi/config.toml` は共有 cache
-設定だけです。
+Arch では greetd と ReGreet のグラフィカルなログイン画面を使い、ログイン後に Hyprland を起動します。chezmoi は設定を `/etc/greetd/` に配置し、別のログインマネージャが有効でない場合に greetd を有効化します。既存のログインマネージャは置き換えません。Debian 系では現在の構成に Hyprland がないため greetd は導入しません。Waybar、Rofi、通知、ログイン画面は共通の色とアイコンで揃え、Hyprland のウィンドウ影は無効にしています。
 
-## Linux bootstrap
+Zellij は対話シェルで自動起動しますが、Arch Linux では自動起動しません。
 
-Homebrew、mise、pixi が導入済みでない Linux では次を実行します。
+udev rule は `~/.config/udev/rules.d/` で管理します。chezmoi apply 時にシステム側と内容が異なる場合だけ `/etc/udev/rules.d/` へ反映し、ルールを再読み込みします。その場合は sudo が必要です。
 
-```bash
-bash scripts/bootstrap-linux.sh
-```
-
-スクリプトは次の順で処理し、既存の導入済みツールは再利用します。
-
-1. Homebrew bootstrap に必要な既存コマンドを確認
-2. Homebrew 本体を公式 installer で導入
-3. `brew bundle --file=brew/Brewfile`
-4. `mise install`
-5. `pixi.toml` が存在する場合だけ `pixi install`
-6. Rust 製 CLI を `~/.local/bin` に install
-7. `dotfiles deploy`
-
-OS パッケージマネージャーは自動実行しません。不足する bootstrap 依存はエラーとして
-表示し、Ubuntu なら apt、Arch なら pacman などで個別に導入します。
-
-Ubuntu と Arch で共通なのは Homebrew、mise、pixi、dotfiles と設定ファイルです。
-差分は kernel、driver、systemd、desktop、audio、IME、udev などの OS 層だけです。
-
-## CLI
-
-```bash
-dotfiles deploy
-dotfiles install
-dotfiles switch
-dotfiles update
-dotfiles healthcheck
-dotfiles cleanup
-dotfiles update-neovim-plugins
-dotfiles sync-nvim-pack
-dotfiles remote status
-dotfiles backups list
-dotfiles rollback [generation]
-dotfiles udev apply
-dotfiles udev status
-```
-
-`dotfiles` は設定を配置します。Zellij は対話シェルで自動起動します。既に Zellij
-内にいるシェルでは `ZELLIJ` 環境変数を検出して再起動しません。
-
-Starship と direnv は通常の設定ファイルとして配置します。direnv hook は
-`direnv` が存在する場合だけ有効になります。
-
-## 移行表
-
-| 旧 Nix 管理項目 | 移行先 | 判断 |
-| --- | --- | --- |
-| `alacritty`、`fd`、`file`、`fzf`、`git`、`gnupg`、`jq`、`neovim` | `brew/Brewfile` | 一般的な user-space CLI/application |
-| `cmake`、`clang`、`gnumake`、`lld`、`pkg-config` | `brew/Brewfile` | 汎用 build toolchain |
-| `cargo`、`rustc`、`clippy`、`rustfmt`、`rust-analyzer`、`nodejs` | `mise.toml` | versioned runtime/toolchain |
-| `pixi` | `brew/Brewfile` | pixi 自体は基盤 CLI |
-| `python3` | 各 project の `pixi.toml` | project environment に閉じ込める |
-| `dbus`、`dconf`、`pulseaudio`、`pavucontrol`、`shadow` | OS | session/audio/system integration |
-| `fcitx5`、Mozc、Hazkey、font、theme | OS | IME・font・desktop integration |
-| `thunar`、XFCE、`xdg-user-dirs`、Xorg、`xauth` | OS | desktop/display integration |
-| `podman`、`x11vnc`、`tmux`、`zsh` | `brew/Brewfile` | user-space application/tool |
-| Home Manager の `home.file` / `xdg.configFile` | `src/app/deploy.rs` | symlink 配置だけを担当 |
-| NixOS、WSL、nix-direnv、Nix shell hook | 削除 | distro-specific Nix integration |
-
-## 削除したもの
-
-`home/`、`nixos/`、`pkgs/`、Home Manager、NixOS/WSL configuration、nix-direnv、
-Nix の shell hook、Nix store cleanup、Nix bootstrap、flake は削除しています。
-`rust-toolchain.toml` は toolchain の責務を `mise.toml` に移したため削除しています。
-Nix は通常の構成に含めず、最後の fallback として必要な場合だけ個別に導入します。
-
-## バックアップ
-
-既存の通常ファイルやディレクトリと衝突する場合、配置前に
-`~/.local/state/dotfiles/backups/generations/` へ退避します。symlink は managed
-target として置き換えます。保持数の既定値は 10 で、`DOTFILES_BACKUP_LIMIT` で
-変更できます。
-
-## Arch などへ移植する箇所
-
-変更が必要なのは `scripts/bootstrap-linux.sh` の OS bootstrap 部分と、OS 側で
-導入する desktop、audio、IME、font、driver、udev の package 名です。
-`brew/Brewfile`、`mise.toml`、設定ファイル、Rust CLI の deployment 流れは
-そのまま利用できます。
+Neovim plugin の更新は Neovim 内の `:lua vim.pack.update(nil, { force = true })` で実行します。

@@ -1,0 +1,11 @@
+font=UDEV Gothic 11
+background-color=#211f26f2
+text-color=#e6e0e9
+border-color=#d0bcff
+progress-color=over #ccc2dc
+border-size=2
+border-radius=16
+margin=12
+padding=10
+default-timeout=5000
+anchor=top-right

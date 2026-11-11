@@ -1,0 +1,11 @@
+terminal="$(tty)"
+printf '\nTEST_LOGIN_PROFILE tty=%s display=%s\n' "$terminal" "${WAYLAND_DISPLAY:-}" > /dev/ttyS0
+if [[ "$terminal" == /dev/tty1 && -z "${WAYLAND_DISPLAY:-}" ]]; then
+    export XDG_SESSION_TYPE=wayland
+    export LIBGL_ALWAYS_SOFTWARE=1
+    export WLR_RENDERER_ALLOW_SOFTWARE=1
+    export AQ_NO_KMS_REQUIREMENT=1
+    printf '\nHYPRLAND_START\n' > /dev/ttyS0
+    start-hyprland > /tmp/start-hyprland.log 2>&1
+    printf '\nHYPRLAND_EXIT=%s\n' "$?" > /dev/ttyS0
+fi

@@ -1,0 +1,25 @@
+#cloud-config
+ssh_genkeytypes: []
+bootcmd:
+  - [systemctl, --no-block, stop, dotfiles-kvm-check-waybar.service]
+  - [systemctl, mask, --runtime, dotfiles-kvm-check-waybar.service]
+  - [systemctl, stop, getty@tty1.service]
+  - [systemctl, mask, --runtime, getty@tty1.service]
+write_files:
+  - path: /var/lib/dotfiles-seed/dotfiles.tar.gz
+    permissions: '0644'
+    encoding: b64
+    content: |
+__DOTFILES_ARCHIVE__
+users:
+  - default
+  - name: dotfiles-test
+    groups: [users]
+    shell: /bin/bash
+    lock_passwd: true
+    sudo: ALL=(ALL) NOPASSWD:ALL
+runcmd:
+  - [rm, -rf, /var/lib/dotfiles-source]
+  - [mkdir, -p, /var/lib/dotfiles-source]
+  - [tar, -xzf, /var/lib/dotfiles-seed/dotfiles.tar.gz, -C, /var/lib/dotfiles-source]
+  - [bash, /var/lib/dotfiles-source/tests/kvm/guest-bootstrap.sh]

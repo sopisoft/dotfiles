@@ -1,0 +1,99 @@
+@define-color base #141218;
+@define-color surface #211f26;
+@define-color overlay #49454f;
+@define-color text #e6e0e9;
+@define-color muted #cac4d0;
+@define-color mauve #d0bcff;
+@define-color blue #ccc2dc;
+@define-color teal #efb8c8;
+@define-color green #d0bcff;
+@define-color yellow #eaddff;
+@define-color peach #f2b8b5;
+@define-color red #f2b8b5;
+
+* {
+  border: none;
+  border-radius: 0;
+  font-family: "UDEV Gothic", "Font Awesome 7 Free", "Font Awesome 6 Free", "Font Awesome 5 Free", sans-serif;
+  font-size: 13px;
+  min-height: 0;
+}
+
+window#waybar {
+  background: alpha(@base, 0.96);
+  color: @text;
+  border-bottom: 1px solid @overlay;
+  box-shadow: none;
+}
+
+#workspaces button {
+  color: @teal;
+  font-size: 10px;
+  font-weight: bold;
+  background: transparent;
+  padding: 2px 9px;
+  margin: 0 2px;
+  border: none;
+  border-radius: 999px;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+#workspaces button.empty {
+  color: @overlay;
+  font-size: 8px;
+}
+
+#workspaces button.visible {
+  color: @blue;
+  background: alpha(@surface, 0.8);
+}
+
+#workspaces button.active {
+  color: @base;
+  font-size: 10px;
+  background: @mauve;
+}
+
+#workspaces button.workspace-hover {
+  background: transparent;
+  font-size: 13px;
+}
+
+#workspaces .taskbar-window {
+  opacity: 0;
+  margin: 0;
+}
+
+#workspaces button.workspace-hover .taskbar-window {
+  opacity: 1;
+  margin: 0 3px;
+}
+
+#network,
+#battery,
+#backlight,
+#pulseaudio,
+#cpu,
+#memory,
+#clock,
+#tray {
+  padding: 3px 11px;
+  margin: 3px 2px;
+  border-radius: 999px;
+  background: alpha(@surface, 0.85);
+}
+
+#network { color: @blue; }
+#battery { color: @green; }
+#backlight { color: @yellow; }
+#pulseaudio { color: @teal; }
+#cpu { color: @yellow; }
+#memory { color: @peach; }
+#clock { color: @mauve; }
+#battery.warning {
+  color: @yellow;
+}
+
+#battery.critical {
+  color: @red;
+}

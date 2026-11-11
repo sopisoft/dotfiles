@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Kitty
+GenericName=Terminal Emulator
+Comment=Fast, feature-rich, GPU-based terminal emulator
+Exec=/usr/bin/kitty
+TryExec=/usr/bin/kitty
+Icon=kitty
+Categories=System;TerminalEmulator;
+Terminal=false

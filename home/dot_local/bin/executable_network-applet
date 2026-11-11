@@ -1,0 +1,2 @@
+#!/bin/sh
+systemctl is-active --quiet NetworkManager.service && exec nm-applet --indicator

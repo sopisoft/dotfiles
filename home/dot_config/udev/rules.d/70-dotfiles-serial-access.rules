@@ -1,0 +1,7 @@
+ACTION!="add|change", GOTO="dotfiles_serial_access_end"
+SUBSYSTEM!="tty", GOTO="dotfiles_serial_access_end"
+
+KERNEL=="ttyUSB[0-9]*", MODE="0660", TAG+="uaccess"
+KERNEL=="ttyACM[0-9]*", MODE="0660", TAG+="uaccess"
+
+LABEL="dotfiles_serial_access_end"

@@ -1,0 +1,10 @@
+[Unit]
+Description=Verify Waybar starts in the test Hyprland session
+
+[Service]
+Type=oneshot
+TimeoutStartSec=150s
+ExecStart=/usr/local/libexec/dotfiles-kvm/check-waybar
+
+[Install]
+WantedBy=multi-user.target

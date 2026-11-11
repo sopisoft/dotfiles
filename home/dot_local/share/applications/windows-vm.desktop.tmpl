@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Windows VM
+GenericName=Virtual Machine
+Comment=Start a Windows virtual machine in QEMU
+Exec={{ .chezmoi.homeDir }}/.local/bin/windows-vm-launcher
+TryExec={{ .chezmoi.homeDir }}/.local/bin/windows-vm-launcher
+Icon={{ .chezmoi.homeDir }}/.local/share/icons/windows-vm.svg
+Categories=System;Emulator;
+Terminal=false

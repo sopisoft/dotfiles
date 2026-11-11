@@ -1,0 +1,70 @@
+configuration {
+  font: "UDEV Gothic 12";
+  show-icons: true;
+  icon-theme: "Adwaita";
+  drun-display-format: "{name}";
+}
+
+* {
+  base: #141218f2;
+  surface: #211f26;
+  overlay: #49454f;
+  text: #e6e0e9;
+  muted: #cac4d0;
+  accent: #d0bcff;
+  background-color: transparent;
+  text-color: @text;
+}
+
+window {
+  width: 640px;
+  border: 2px;
+  border-color: @accent;
+  border-radius: 28px;
+  background-color: @base;
+}
+
+mainbox {
+  padding: 20px;
+  spacing: 12px;
+  children: [inputbar, listview];
+}
+
+inputbar {
+  padding: 10px 12px;
+  border-radius: 16px;
+  background-color: @surface;
+}
+
+prompt {
+  padding: 0 8px 0 0;
+  text-color: @accent;
+}
+
+entry {
+  placeholder: "Search applications";
+  placeholder-color: @muted;
+}
+
+listview {
+  lines: 8;
+  columns: 1;
+  fixed-height: false;
+  scrollbar: false;
+  spacing: 8px;
+}
+
+element {
+  padding: 11px 14px;
+  border-radius: 12px;
+}
+
+element selected {
+  background-color: @overlay;
+  text-color: #eaddff;
+}
+
+element-icon {
+  size: 24px;
+  margin: 0 10px 0 0;
+}

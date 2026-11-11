@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+
+directory="${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
+mkdir -p "$directory"
+grim -g "$(slurp)" "$directory/$(date +%Y-%m-%d_%H-%M-%S).png"

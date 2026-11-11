@@ -1,0 +1,13 @@
+[background]
+path = "/usr/share/backgrounds/dotfiles/hyprland.png"
+fit = "Cover"
+
+[GTK]
+application_prefer_dark_theme = true
+font_name = "UDEV Gothic 14"
+theme_name = "Adwaita"
+icon_theme_name = "Adwaita"
+cursor_theme_name = "Adwaita"
+
+[appearance]
+greeting_msg = "Welcome"

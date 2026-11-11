@@ -1,0 +1,18 @@
+{
+  "editor.cursorSmoothCaretAnimation": "on",
+  "editor.fontFamily": "'UDEV Gothic', monospace",
+  "editor.fontLigatures": true,
+  "editor.fontSize": 15,
+  "editor.insertSpaces": false,
+  "editor.mouseWheelZoom": true,
+  "editor.renderWhitespace": "boundary",
+  "files.autoGuessEncoding": true,
+  "telemetry.telemetryLevel": "off",
+  "terminal.integrated.defaultProfile.linux": "zsh",
+  "terminal.integrated.fontFamily": "'UDEV Gothic', monospace",
+  "terminal.integrated.fontLigatures.enabled": true,
+  "terminal.integrated.fontSize": 16,
+  "workbench.colorTheme": "Light Modern",
+  "workbench.startupEditor": "none",
+  "window.menuBarVisibility": "classic"
+}
